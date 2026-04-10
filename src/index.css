@@ -1,0 +1,134 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-ink: #111827;
+  --color-paper: #FFFFFF;
+  --color-accent: #2C7BE5; /* Professional Blue */
+  --color-line: #E5E7EB;
+  --color-muted: #6B7280;
+  --color-surface: #F9FAFB;
+}
+
+@variant dark (&:where(.dark, .dark *));
+
+.dark {
+  --color-ink: #F9FAFB;
+  --color-paper: #111827;
+  --color-line: #374151;
+  --color-muted: #9CA3AF;
+  --color-surface: #030712;
+}
+
+@layer base {
+  body {
+    @apply bg-surface text-ink font-sans antialiased selection:bg-accent/10 selection:text-accent transition-colors duration-300;
+    letter-spacing: -0.011em;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display tracking-tight font-semibold;
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    @apply w-1.5 h-1.5;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-line rounded-full hover:bg-muted/50 transition-colors;
+  }
+
+  .dark ::-webkit-scrollbar-thumb {
+    @apply bg-white/10 hover:bg-white/20;
+  }
+}
+
+@layer components {
+  .data-grid {
+    @apply w-full border-collapse text-sm;
+  }
+  
+  .data-cell {
+    @apply p-4 border-b border-line transition-colors duration-200;
+  }
+  
+  .data-row {
+    @apply transition-colors duration-200;
+  }
+  
+  .data-row:hover {
+    @apply bg-surface;
+  }
+  
+  .mono-label {
+    @apply font-sans text-[10px] font-semibold tracking-wider text-muted uppercase;
+  }
+  
+  .glass-card {
+    @apply bg-paper border border-line shadow-sm rounded-[2rem] overflow-hidden transition-all duration-300;
+  }
+
+  .dark .glass-card {
+    @apply bg-paper border-line shadow-lg;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-line rounded-full hover:bg-muted/50 transition-colors;
+  }
+
+  .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-white/10 hover:bg-white/20;
+  }
+
+  .btn-primary {
+    @apply bg-accent text-white px-8 py-4 rounded-full font-black text-sm hover:bg-accent/90 transition-all active:scale-[0.95] disabled:opacity-50 shadow-xl shadow-accent/25 flex items-center gap-3 border-2 border-white/10;
+  }
+
+  .btn-secondary {
+    @apply bg-paper text-ink border-2 border-line px-8 py-4 rounded-full font-black text-sm hover:bg-surface hover:border-accent/30 transition-all active:scale-[0.95] disabled:opacity-50 flex items-center gap-3 shadow-md hover:shadow-lg;
+  }
+
+  .input-field {
+    @apply w-full bg-paper border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/10 focus:border-accent transition-all;
+  }
+
+  .markdown-body p {
+    margin-bottom: 0.5rem;
+  }
+  .markdown-body p:last-child {
+    margin-bottom: 0;
+  }
+
+  @keyframes gradient-xy {
+    0%, 100% {
+      background-size: 400% 400%;
+      background-position: left center;
+    }
+    50% {
+      background-size: 400% 400%;
+      background-position: right center;
+    }
+  }
+
+  .animate-gradient-xy {
+    animation: gradient-xy 3s ease infinite;
+  }
+}

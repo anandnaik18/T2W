@@ -1,0 +1,300 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: candidates
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required, < 100 chars)
+    //   - email: string (required, valid email)
+    //   - phone: string (optional, < 20 chars)
+    //   - role: string (required, < 100 chars)
+    //   - experience: string (optional, numeric string)
+    //   - currentSalary: string (optional, < 50 chars)
+    //   - expectedSalary: string (optional, < 50 chars)
+    //   - location: string (optional, < 100 chars)
+    //   - evaluationNotes: string (optional, < 5000 chars)
+    //   - skills: list (optional, < 50 items, each < 50 chars)
+    //   - jobId: string (optional, < 50 chars)
+    //   - resumeUrl: string (optional, valid URL)
+    //   - stage: string (required, customizable)
+    //   - recruiter: string (optional, < 100 chars)
+    //   - recruiterId: string (optional, UID)
+    //   - client: string (optional, < 200 chars)
+    //   - clientId: string (optional, ID)
+    //   - createdAt: string (required, ISO 8601)
+    //   - updatedAt: string (required, ISO 8601)
+    //
+    // Collection: settings
+    // Document ID: pipeline
+    // Fields:
+    //   - stages: list (required, < 20 items, each < 50 chars)
+    //   - updatedAt: string (required, ISO 8601)
+    //
+    // Collection: jobs
+    // Document ID: auto-generated
+    // Fields:
+    //   - displayId: string (required, < 20 chars)
+    //   - title: string (required, < 100 chars)
+    //   - department: string (required, < 100 chars)
+    //   - location: string (optional, < 100 chars)
+    //   - remotePolicy: string (required, enum: ["Fully Remote", "Hybrid", "On-site"])
+    //   - mustHaveSkills: list (optional, < 50 items, each < 50 chars)
+    //   - type: string (optional, enum: ["Full-time", "Contract", "Part-time"])
+    //   - salary: string (optional, < 50 chars)
+    //   - description: string (optional, < 5000 chars)
+    //   - status: string (required, enum: ["Open", "Closed", "On Hold"])
+    //   - applicants: number (optional, >= 0)
+    //   - client: string (optional, < 200 chars)
+    //   - clientId: string (optional, ID)
+    //   - createdAt: string (required, ISO 8601)
+    //   - updatedAt: string (required, ISO 8601)
+    //
+    // Collection: users
+    // Document ID: uid
+    // Fields:
+    //   - uid: string (required, matches document ID)
+    //   - name: string (optional, < 100 chars)
+    //   - email: string (required, valid email)
+    //   - role: string (required, enum: ["manager", "recruiter", "client"])
+    //   - clientId: string (optional, for client users)
+    //   - photoUrl: string (optional, valid URL)
+    //
+    // Collection: activities
+    // Document ID: auto-generated
+    // Fields:
+    //   - user: string (required, < 100 chars)
+    //   - action: string (required, < 50 chars)
+    //   - target: string (required, < 100 chars)
+    //   - to: string (optional, < 100 chars)
+    //   - timestamp: string (required, ISO 8601)
+    //   - color: string (optional, < 50 chars)
+    //
+    // Collection: clients
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required, < 200 chars)
+    //   - pocName: string (required, < 200 chars)
+    //   - pocEmail: string (required, valid email)
+    //   - pocPhone: string (optional, < 50 chars)
+    //   - location: string (required, < 200 chars)
+    //   - industry: string (optional, < 100 chars)
+    //   - status: string (required, enum: ["Active", "Inactive", "Prospect"])
+    //   - notes: string (optional, < 5000 chars)
+    //   - createdAt: string (required, ISO 8601)
+    //   - updatedAt: string (required, ISO 8601)
+    //
+    // Collection: calendar_events
+    // Document ID: auto-generated
+    // Fields:
+    //   - title: string (required, < 200 chars)
+    //   - candidate: string (required, < 200 chars)
+    //   - candidateId: string (optional, ID)
+    //   - time: string (required, HH:mm format)
+    //   - date: string (required, YYYY-MM-DD format)
+    //   - type: string (required, enum: ["Interview", "Screening", "Follow-up"])
+    //   - notes: string (optional, < 5000 chars)
+    //   - createdAt: string (required, ISO 8601)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        ((request.auth.token.email == "anandnaik1414@gmail.com" && request.auth.token.email_verified == true) ||
+         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'manager')));
+    }
+
+    function isManager() {
+      return isAdmin();
+    }
+
+    function isRecruiter() {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'recruiter';
+    }
+
+    function isClient() {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'client';
+    }
+
+    function getUserClientId() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.clientId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*") || url.matches("^/uploads/.*"));
+    }
+
+    function isValidDate(date) {
+      return date is string || date is timestamp;
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidCandidate(data) {
+      return isAuthenticated() &&
+             (!('email' in data) || isValidEmail(data.email)) &&
+             (!('createdAt' in data) || isValidDate(data.createdAt)) &&
+             (!('updatedAt' in data) || isValidDate(data.updatedAt));
+    }
+
+    function isValidJob(data) {
+      return isAuthenticated() &&
+             (!('createdAt' in data) || isValidDate(data.createdAt)) &&
+             (!('updatedAt' in data) || isValidDate(data.updatedAt));
+    }
+
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'email', 'role']) &&
+             hasOnlyAllowedFields(['uid', 'name', 'email', 'role', 'clientId', 'photoUrl', 'contact', 'createdAt']) &&
+             data.uid is string && data.uid.size() < 50 &&
+             isValidEmail(data.email) &&
+             data.role in ["manager", "recruiter", "client"] &&
+             (!('clientId' in data) || data.clientId == null || (data.clientId is string && data.clientId.size() < 100)) &&
+             (!('name' in data) || data.name == null || (data.name is string && data.name.size() < 100)) &&
+             (!('photoUrl' in data) || data.photoUrl == null || data.photoUrl == "" || isValidUrl(data.photoUrl)) &&
+             (!('contact' in data) || data.contact == null || (data.contact is string && data.contact.size() < 100)) &&
+             (!('createdAt' in data) || data.createdAt == null || isValidDate(data.createdAt));
+    }
+
+    function isValidActivity(data) {
+      return isAuthenticated() &&
+             (!('timestamp' in data) || isValidDate(data.timestamp));
+    }
+
+    function isValidClient(data) {
+      return hasRequiredFields(['name', 'pocName', 'pocEmail', 'location', 'status', 'createdAt', 'updatedAt']) &&
+             hasOnlyAllowedFields(['id', 'name', 'pocName', 'pocEmail', 'pocPhone', 'location', 'industry', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+             (!('id' in data) || data.id == null || (data.id is string && data.id.size() < 50)) &&
+             data.name is string && data.name.size() < 200 &&
+             data.pocName is string && data.pocName.size() < 200 &&
+             isValidEmail(data.pocEmail) &&
+             (!('pocPhone' in data) || data.pocPhone == null || (data.pocPhone is string && data.pocPhone.size() < 50)) &&
+             data.location is string && data.location.size() < 200 &&
+             (!('industry' in data) || data.industry == null || (data.industry is string && data.industry.size() < 100)) &&
+             data.status in ["Active", "Inactive", "Prospect"] &&
+             (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() < 5000)) &&
+             isValidDate(data.createdAt) &&
+             isValidDate(data.updatedAt);
+    }
+
+    function isValidSettings(data) {
+      return hasRequiredFields(['stages', 'updatedAt']) &&
+             hasOnlyAllowedFields(['stages', 'updatedAt']) &&
+             data.stages is list && data.stages.size() < 20 &&
+             data.stages.all(s, s is string && s.size() < 50) &&
+             isValidDate(data.updatedAt);
+    }
+
+    function isValidCalendarEvent(data) {
+      return hasRequiredFields(['title', 'candidate', 'time', 'date', 'type', 'createdAt']) &&
+             hasOnlyAllowedFields(['id', 'title', 'candidate', 'candidateId', 'client', 'contact', 'time', 'date', 'type', 'recruiter', 'notes', 'createdAt']) &&
+             data.title is string && data.title.size() < 200 &&
+             data.candidate is string && data.candidate.size() < 200 &&
+             (!('candidateId' in data) || data.candidateId == null || (data.candidateId is string && data.candidateId.size() < 100)) &&
+             (!('client' in data) || data.client == null || (data.client is string && data.client.size() < 200)) &&
+             (!('contact' in data) || data.contact == null || (data.contact is string && data.contact.size() < 200)) &&
+             data.time is string && data.time.matches("^\\d{2}:\\d{2}$") &&
+             data.date is string && data.date.matches("^\\d{4}-\\d{2}-\\d{2}$") &&
+             data.type in ["Interview", "Screening", "Follow-up"] &&
+             (!('recruiter' in data) || data.recruiter == null || (data.recruiter is string && data.recruiter.size() < 200)) &&
+             (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() < 5000)) &&
+             isValidDate(data.createdAt);
+    }
+
+    // ===============================================================
+    // Match Rules
+    // ===============================================================
+
+    match /candidates/{candidateId} {
+      allow read: if isAdmin() || isRecruiter() || (isClient() && resource.data.clientId == getUserClientId());
+      allow create: if (isAdmin() || isRecruiter()) && isValidCandidate(request.resource.data);
+      allow update: if (isAdmin() || isRecruiter() || (isClient() && resource.data.clientId == getUserClientId())) && isValidCandidate(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /jobs/{jobId} {
+      allow read: if isAdmin() || isRecruiter() || (isClient() && resource.data.clientId == getUserClientId());
+      allow create: if isAdmin() && isValidJob(request.resource.data);
+      allow update: if isAdmin() && isValidJob(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAdmin() && isValidUser(request.resource.data);
+      allow update: if (isOwner(userId) || isAdmin()) && isValidUser(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /activities/{activityId} {
+      allow read: if isAdmin() || isRecruiter();
+      allow create: if (isAdmin() || isRecruiter()) && isValidActivity(request.resource.data);
+      allow update: if isAdmin() && isValidActivity(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /clients/{clientId} {
+      allow read: if isAdmin() || isRecruiter() || (isClient() && clientId == getUserClientId());
+      allow create: if isAdmin() && isValidClient(request.resource.data);
+      allow update: if isAdmin() && isValidClient(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidSettings(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /calendar_events/{eventId} {
+      allow read: if isAdmin() || isRecruiter();
+      allow create: if (isAdmin() || isRecruiter()) && isValidCalendarEvent(request.resource.data);
+      allow update: if (isAdmin() || isRecruiter()) && isValidCalendarEvent(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

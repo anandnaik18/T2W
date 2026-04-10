@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "Candidate": {
+      "title": "Candidate",
+      "description": "A candidate in the recruitment pipeline.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name of the candidate." },
+        "email": { "type": "string", "format": "email", "description": "Email address of the candidate." },
+        "phone": { "type": "string", "description": "Phone number of the candidate." },
+        "role": { "type": "string", "description": "Target role for the candidate." },
+        "experience": { "type": "string", "description": "Years of experience (numeric string)." },
+        "currentSalary": { "type": "string", "description": "Current salary." },
+        "expectedSalary": { "type": "string", "description": "Expected salary." },
+        "location": { "type": "string", "description": "Geographic location." },
+        "evaluationNotes": { "type": "string", "description": "Notes from evaluation." },
+        "skills": { "type": "array", "items": { "type": "string" }, "description": "List of candidate skills." },
+        "jobId": { "type": "string", "description": "ID of the associated job." },
+        "resumeUrl": { "type": "string", "format": "uri", "description": "URL to the candidate's resume." },
+        "matchScore": { "type": "integer", "description": "AI-calculated match score (0-100)." },
+        "notes": { 
+          "type": "array", 
+          "items": { 
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "author": { "type": "string" },
+              "text": { "type": "string" },
+              "timestamp": { "type": "string", "format": "date-time" }
+            }
+          },
+          "description": "Timeline of notes for this candidate."
+        },
+        "stage": { "type": "string", "description": "Current stage in the pipeline." },
+        "recruiter": { "type": "string", "description": "Name of the recruiter handling the candidate." },
+        "recruiterId": { "type": "string", "description": "UID of the recruiter handling the candidate." },
+        "client": { "type": "string", "description": "Name of the client company." },
+        "clientId": { "type": "string", "description": "ID of the associated client." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when the record was created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Timestamp when the record was last updated." }
+      },
+      "required": ["name", "email", "role", "stage", "createdAt", "updatedAt"]
+    },
+    "Job": {
+      "title": "Job",
+      "description": "A job requisition.",
+      "type": "object",
+      "properties": {
+        "displayId": { "type": "string", "description": "User-facing unique job ID (e.g. 1, 2, 3)." },
+        "title": { "type": "string", "description": "Job title." },
+        "department": { "type": "string", "description": "Department name." },
+        "location": { "type": "string", "description": "Job location." },
+        "remotePolicy": { "type": "string", "enum": ["Fully Remote", "Hybrid", "On-site"], "description": "Remote work policy." },
+        "mustHaveSkills": { "type": "array", "items": { "type": "string" }, "description": "List of must-have skills for the job." },
+        "type": { "type": "string", "enum": ["Full-time", "Contract", "Part-time"], "description": "Employment type." },
+        "salary": { "type": "string", "description": "Salary range estimate." },
+        "description": { "type": "string", "description": "Job description." },
+        "status": { "type": "string", "enum": ["Open", "Closed", "On Hold"], "description": "Current status of the requisition." },
+        "applicants": { "type": "integer", "description": "Number of applicants." },
+        "client": { "type": "string", "description": "Name of the client company." },
+        "clientId": { "type": "string", "description": "ID of the associated client." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when the record was created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Timestamp when the record was last updated." }
+      },
+      "required": ["displayId", "title", "department", "status", "createdAt", "updatedAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "A user of the Talent Track portal.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID." },
+        "name": { "type": "string", "description": "Full name of the user." },
+        "email": { "type": "string", "format": "email", "description": "Email address of the user." },
+        "role": { "type": "string", "enum": ["manager", "recruiter", "client"], "description": "User role." },
+        "clientId": { "type": "string", "description": "ID of the client company (for client users)." },
+        "photoUrl": { "type": "string", "format": "uri", "description": "Profile picture URL." }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "A system or user activity log.",
+      "type": "object",
+      "properties": {
+        "user": { "type": "string", "description": "Name of the user who performed the action." },
+        "action": { "type": "string", "description": "Action performed (e.g. moved, hired, ingested)." },
+        "target": { "type": "string", "description": "Target of the action (e.g. candidate name)." },
+        "to": { "type": "string", "description": "New state or stage." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time of activity." },
+        "color": { "type": "string", "description": "Visual color code for the activity." }
+      },
+      "required": ["user", "action", "target", "timestamp"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "A business client or partner.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the client company." },
+        "pocName": { "type": "string", "description": "Point of contact name." },
+        "pocEmail": { "type": "string", "format": "email", "description": "Point of contact email." },
+        "pocPhone": { "type": "string", "description": "Point of contact phone number." },
+        "location": { "type": "string", "description": "Client location." },
+        "industry": { "type": "string", "description": "Client industry." },
+        "status": { "type": "string", "enum": ["Active", "Inactive", "Prospect"], "description": "Current partnership status." },
+        "notes": { "type": "string", "description": "Internal notes about the client." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when the record was created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Timestamp when the record was last updated." }
+      },
+      "required": ["name", "pocName", "pocEmail", "location", "status", "createdAt", "updatedAt"]
+    },
+    "PipelineSettings": {
+      "title": "PipelineSettings",
+      "description": "Global settings for the recruitment pipeline.",
+      "type": "object",
+      "properties": {
+        "stages": { 
+          "type": "array", 
+          "items": { "type": "string" }, 
+          "description": "Customizable pipeline stages." 
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["stages", "updatedAt"]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "A scheduled recruitment event.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Title of the event." },
+        "candidate": { "type": "string", "description": "Name of the candidate." },
+        "candidateId": { "type": "string", "description": "ID of the candidate (optional)." },
+        "client": { "type": "string", "description": "Name of the client company." },
+        "contact": { "type": "string", "description": "Contact person at the client." },
+        "time": { "type": "string", "description": "Time of the event (HH:mm)." },
+        "date": { "type": "string", "description": "Date of the event (YYYY-MM-DD)." },
+        "type": { "type": "string", "enum": ["Interview", "Screening", "Follow-up"], "description": "Type of event." },
+        "recruiter": { "type": "string", "description": "Name of the recruiter who created the event." },
+        "notes": { "type": "string", "description": "Additional notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when the record was created." }
+      },
+      "required": ["title", "candidate", "time", "date", "type", "createdAt"]
+    }
+  },
+  "firestore": {
+    "candidates": {
+      "schema": "Candidate",
+      "description": "Collection of recruitment candidates."
+    },
+    "jobs": {
+      "schema": "Job",
+      "description": "Collection of job requisitions."
+    },
+    "users": {
+      "schema": "User",
+      "description": "Collection of portal users."
+    },
+    "activities": {
+      "schema": "Activity",
+      "description": "Collection of system activity logs."
+    },
+    "clients": {
+      "schema": "Client",
+      "description": "Collection of business clients."
+    },
+    "settings": {
+      "schema": "PipelineSettings",
+      "description": "Global application settings."
+    },
+    "calendar_events": {
+      "schema": "CalendarEvent",
+      "description": "Collection of scheduled recruitment events."
+    }
+  }
+}
